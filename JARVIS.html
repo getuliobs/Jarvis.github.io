@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>JARVIS OMNI v8.0 | STARK INDUSTRIES</title>
+    <!-- Fontes Sci-Fi -->
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Rajdhani:wght@300;500;700&display=swap" rel="stylesheet">
+    <!-- Ícones Profissionais -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --bg-color: #050505;
+            --glass-bg: rgba(10, 15, 20, 0.65);
+            --glass-border: rgba(0, 234, 255, 0.15);
+            --neon-blue: #00f3ff;
+            --neon-dim: rgba(0, 243, 255, 0.1);
+            --danger: #ff2a2a;
+            --warning: #ffcc00;
+            --safe: #00ff9d;
+            --text-main: #e0faff;
+            --text-dim: #5c7a8a;
+            --panel-radius: 16px;
+        }
+
+        /* RESET & BASE */
+        * { box-sizing: border-box; outline: none; -webkit-tap-highlight-color: transparent; }
+        
+        body { 
+            background-color: var(--bg-color);
+            margin: 0; 
+            padding: 0;
+            width: 100vw; 
+            height: 100vh;
+            overflow: hidden;
+            font-family: 'Rajdhani', sans-serif;
+            color: var(--text-main);
+            background-image: 
+                radial-gradient(circle at 50% 50%, #112233 0%, #000 80%),
+                url('https://www.transparenttextures.com/patterns/carbon-fibre.png');
+            position: relative;
+        }
+
+        /* EFEITOS DE TELA (SCANLINES & VIGNETTE) */
+        body::before {
+            content: " ";
+            display: block;
+            position: absolute;
+            top: 0; left: 0; bottom: 0; right: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+            z-index: 2;
+            background-size: 100% 2px, 3px 100%;
+            pointer-events: none;
+        }
+
+        body::after {
+            content: " ";
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle, transparent 60%, #000 100%);
+            z-index: 2;
+            pointer-events: none;
+        }
+
+        /* SCROLLBAR FUTURISTA */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #000; }
+        ::-webkit-scrollbar-thumb { background: var(--neon-blue); border-radius: 3px; }
+
+        /* ILHA DINÂMICA */
+        #dynamic-island {
+            position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+            width: 160px; height: 35px;
+            background: rgba(0,0,0,0.9);
+            border: 1px solid var(--neon-dim);
+            border-radius: 30px;
+            z-index: 9999;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            display: flex; align-items: center; justify-content: center;
+            overflow: hidden;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.5);
+            cursor: pointer;
+        }
+        #dynamic-island.active { width: 80%; max-width: 500px; height: 70px; border-color: var(--neon-blue); box-shadow: 0 0 30px var(--neon-dim); }
+        .island-content { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 0 25px; opacity: 0; transition: 0.2s; }
+        #dynamic-island.active .island-content { opacity: 1; transition-delay: 0.2s; }
+        .island-text { font-family: 'Orbitron'; font-size: 14px; letter-spacing: 2px; color: var(--neon-blue); text-shadow: 0 0 10px var(--neon-blue); }
+
+        /* GRID LAYOUT PRINCIPAL */
+        .main-container {
+            display: grid;
+            grid-template-columns: 350px 1fr 350px;
+            height: 100vh;
+            padding: 80px 30px 100px 30px;
+            gap: 30px;
+            position: relative;
+            z-index: 3;
+        }
+
+        .column { display: flex; flex-direction: column; gap: 20px; overflow-y: auto; padding-right: 5px; max-height: 100%; }
+
+        /* PAINÉIS DE VIDRO (GLASSMORPHISM) */
+        .panel {
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--panel-radius);
+            padding: 20px;
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.5);
+            position: relative;
+            transition: transform 0.3s;
+        }
+        .panel:hover { border-color: rgba(0, 234, 255, 0.4); box-shadow: 0 0 20px rgba(0, 234, 255, 0.1); }
+        
+        /* CABEÇALHOS DOS PAINÉIS */
+        .panel-header {
+            font-family: 'Orbitron';
+            font-size: 12px;
+            color: var(--neon-blue);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            border-bottom: 1px solid var(--glass-border);
+            padding-bottom: 8px;
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .panel-header i { margin-right: 8px; }
+
+        /* BOTÕES & CONTROLES */
+        button { cursor: pointer; user-select: none; }
+        
+        .btn-tech {
+            background: linear-gradient(180deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.01) 100%);
+            border: 1px solid var(--glass-border);
+            color: var(--text-main);
+            border-radius: 8px;
+            padding: 10px;
+            font-family: 'Rajdhani';
+            font-weight: 600;
+            transition: all 0.2s;
+            display: flex; align-items: center; justify-content: center; gap: 8px;
+        }
+        .btn-tech:hover { background: rgba(0, 234, 255, 0.15); border-color: var(--neon-blue); color: #fff; box-shadow: 0 0 15px var(--neon-dim); }
+        .btn-tech:active { transform: scale(0.96); }
+        .btn-tech.danger:hover { background: rgba(255, 42, 42, 0.15); border-color: var(--danger); box-shadow: 0 0 15px rgba(255, 42, 42, 0.2); }
+
+        /* GRID DE DISPOSITIVOS */
+        .device-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+        .device-card {
+            background: rgba(0,0,0,0.3);
+            border: 1px solid #333;
+            border-radius: 10px;
+            padding: 12px;
+            display: flex; flex-direction: column; justify-content: center;
+            height: 60px;
+            cursor: pointer;
+            transition: 0.3s;
+            position: relative; overflow: hidden;
+        }
+        .device-card::after { content: ''; position: absolute; left: 0; top: 0; width: 3px; height: 100%; background: #333; transition: 0.3s; }
+        .device-card span { font-size: 13px; z-index: 1; }
+        .device-card small { font-size: 10px; color: var(--text-dim); }
+        
+        .device-card.on { border-color: var(--neon-blue); background: rgba(0, 234, 255, 0.05); }
+        .device-card.on::after { background: var(--neon-blue); box-shadow: 0 0 10px var(--neon-blue); }
+        .device-card.on span { color: #fff; text-shadow: 0 0 5px var(--neon-blue); }
+
+        /* CONTROLE REMOTO */
+        .remote-pad { display: flex; flex-direction: column; gap: 10px; }
+        .d-pad-container {
+            width: 140px; height: 140px;
+            background: radial-gradient(circle, #222 10%, #111 60%);
+            border-radius: 50%;
+            margin: 10px auto;
+            position: relative;
+            border: 1px solid #333;
+            box-shadow: inset 0 0 15px #000;
+        }
+        .d-btn { position: absolute; width: 40px; height: 40px; border: none; background: transparent; color: #888; border-radius: 50%; font-size: 18px; }
+        .d-btn:hover { color: var(--neon-blue); text-shadow: 0 0 8px var(--neon-blue); }
+        .d-up { top: 5px; left: 50%; transform: translateX(-50%); }
+        .d-down { bottom: 5px; left: 50%; transform: translateX(-50%); }
+        .d-left { left: 5px; top: 50%; transform: translateY(-50%); }
+        .d-right { right: 5px; top: 50%; transform: translateY(-50%); }
+        .d-ok { 
+            top: 50%; left: 50%; transform: translate(-50%, -50%); 
+            width: 50px; height: 50px; 
+            background: radial-gradient(circle, #333 0%, #1a1a1a 100%);
+            border: 2px solid var(--neon-blue);
+            box-shadow: 0 0 10px var(--neon-dim);
+            color: #fff; font-size: 10px; font-family: 'Orbitron';
+        }
+
+        /* ARC REACTOR CENTRAL */
+        .hub-center { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; position: relative; }
+        .arc-reactor {
+            width: 260px; height: 260px;
+            position: relative;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer;
+            transition: transform 0.3s;
+        }
+        .arc-reactor:active { transform: scale(0.95); }
+
+        .circle { position: absolute; border-radius: 50%; border: 1px solid transparent; }
+        .c-outer { width: 100%; height: 100%; border: 1px dashed rgba(0, 234, 255, 0.3); animation: spin 20s linear infinite; }
+        .c-mid { width: 80%; height: 80%; border-top: 2px solid var(--neon-blue); border-bottom: 2px solid var(--neon-blue); animation: spin-rev 10s linear infinite; box-shadow: 0 0 15px var(--neon-dim); }
+        .c-inner { width: 60%; height: 60%; background: radial-gradient(circle, rgba(0,234,255,0.1), transparent); border: 1px solid rgba(0, 234, 255, 0.5); }
+        
+        /* CORE GIF */
+        .core-gif {
+            position: absolute;
+            width: 170px;
+            height: 170px;
+            border-radius: 50%;
+            object-fit: cover;
+            opacity: 0.85;
+            mix-blend-mode: screen; /* Remove fundo preto do GIF */
+            z-index: 5;
+            pointer-events: none;
+        }
+
+        .core-light {
+            width: 80px; height: 80px; background: #fff;
+            border-radius: 50%;
+            box-shadow: 0 0 60px var(--neon-blue), inset 0 0 20px var(--neon-blue);
+            animation: pulse 3s ease-in-out infinite;
+            z-index: 10;
+        }
+
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+        @keyframes spin-rev { 100% { transform: rotate(-360deg); } }
+        @keyframes pulse { 0%, 100% { transform: scale(1); opacity: 0.9; } 50% { transform: scale(1.05); opacity: 1; box-shadow: 0 0 90px var(--neon-blue); } }
+
+        /* STATUS DATA */
+        .status-row {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.05);
+            font-size: 14px;
+        }
+        .status-row:last-child { border: none; }
+        .val-text { font-family: 'Orbitron'; color: var(--neon-blue); }
+        .alert-text { color: var(--danger); animation: flash 1s infinite; }
+        
+        @keyframes flash { 50% { opacity: 0.3; } }
+
+        /* DOCK INFERIOR */
+        .dock-container {
+            position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+            display: flex; gap: 15px; padding: 12px 25px;
+            background: rgba(0,0,0,0.8);
+            backdrop-filter: blur(15px);
+            border: 1px solid #333;
+            border-radius: 20px;
+            z-index: 1000;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.6);
+        }
+        .dock-item {
+            display: flex; flex-direction: column; align-items: center; gap: 5px;
+            color: #888; cursor: pointer; transition: 0.3s; min-width: 60px;
+        }
+        .dock-item i { font-size: 20px; padding: 10px; background: rgba(255,255,255,0.05); border-radius: 12px; border: 1px solid transparent; transition: 0.3s; }
+        .dock-item span { font-size: 10px; font-family: 'Orbitron'; letter-spacing: 1px; opacity: 0; transform: translateY(10px); transition: 0.3s; }
+        
+        .dock-item:hover { color: var(--neon-blue); }
+        .dock-item:hover i { transform: translateY(-10px) scale(1.2); border-color: var(--neon-blue); background: rgba(0, 234, 255, 0.1); box-shadow: 0 0 15px var(--neon-dim); }
+        .dock-item:hover span { opacity: 1; transform: translateY(0); }
+
+        /* MODAL DE SEGURANÇA */
+        .modal-overlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.9); z-index: 10000;
+            display: none; align-items: center; justify-content: center;
+            backdrop-filter: blur(20px);
+        }
+        .numpad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin-top: 20px; }
+        .pin-dots { font-size: 40px; color: var(--neon-blue); letter-spacing: 15px; text-align: center; font-family: 'Orbitron'; height: 50px; text-shadow: 0 0 20px var(--neon-blue); }
+
+        /* RESPONSIVIDADE */
+        @media (max-width: 1100px) {
+            .main-container { grid-template-columns: 300px 1fr; }
+            .column:nth-child(3) { display: none; } /* Oculta direita em tablets, ou mover para baixo via JS se quiser */
+        }
+
+        @media (max-width: 768px) {
+            body { overflow-y: auto; height: auto; }
+            .main-container { display: flex; flex-direction: column; padding: 90px 15px 100px 15px; height: auto; }
+            .column { height: auto; overflow: visible; }
+            .hub-center { order: -1; margin-bottom: 20px; height: 300px; }
+            .arc-reactor { width: 200px; height: 200px; }
+            .dock-container { padding: 10px 15px; width: 90%; justify-content: space-between; gap: 5px; }
+            .dock-item { min-width: auto; }
+            .dock-item span { display: none; } /* Esconde texto na dock mobile */
+        }
+    </style>
+</head>
+<body onload="initSystem()">
+
+    <!-- ILHA DINÂMICA DE NOTIFICAÇÕES -->
+    <div id="dynamic-island" onclick="toggleIsland()">
+        <div class="island-content">
+            <i class="fa-solid fa-microchip" style="color:var(--neon-blue)"></i>
+            <div class="island-text" id="island-text">SISTEMA ONLINE</div>
+            <div id="island-wave" style="display:flex; gap:3px; height:15px; align-items:center;">
+                <div style="width:2px; height:100%; background:var(--neon-blue);"></div>
+                <div style="width:2px; height:60%; background:var(--neon-blue);"></div>
+                <div style="width:2px; height:80%; background:var(--neon-blue);"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="main-container">
+        
+        <!-- COLUNA ESQUERDA -->
+        <div class="column">
+            <!-- PAINEL CLIMA -->
+            <div class="panel">
+                <div class="panel-header"><i class="fa-solid fa-temperature-half"></i> AMBIENTE</div>
+                <div id="grid-clima">
+                    <div class="status-row"><span><i class="fa-solid fa-utensils"></i> Cozinha</span><span class="val-text" id="stat-coz-occ">OFF</span></div>
+                    <div class="status-row"><span><i class="fa-solid fa-couch"></i> Sala</span><span class="val-text" id="stat-sala-occ">OFF</span></div>
+                    <div class="status-row"><span><i class="fa-solid fa-cloud"></i> Externo</span><span class="val-text">24°C</span></div>
+                </div>
+            </div>
+
+            <!-- CONTROLE SALA -->
+            <div class="panel">
+                <div class="panel-header"><i class="fa-solid fa-tv"></i> SALA PRINCIPAL</div>
+                <div class="remote-pad">
+                    <div class="device-grid">
+                        <button class="btn-tech" style="color:var(--safe); border-color:var(--safe)" onclick="tvSrv('sala', 'turn_on')"><i class="fa-solid fa-power-off"></i> ON</button>
+                        <button class="btn-tech danger" style="color:var(--danger); border-color:var(--danger)" onclick="tvSrv('sala', 'turn_off')"><i class="fa-solid fa-power-off"></i> OFF</button>
+                    </div>
+                    
+                    <div class="d-pad-container">
+                        <button class="d-btn d-up" onclick="tvBtn('sala', 'UP')"><i class="fa-solid fa-chevron-up"></i></button>
+                        <button class="d-btn d-left" onclick="tvBtn('sala', 'LEFT')"><i class="fa-solid fa-chevron-left"></i></button>
+                        <button class="d-btn d-ok" onclick="tvBtn('sala', 'SELECT')">OK</button>
+                        <button class="d-btn d-right" onclick="tvBtn('sala', 'RIGHT')"><i class="fa-solid fa-chevron-right"></i></button>
+                        <button class="d-btn d-down" onclick="tvBtn('sala', 'DOWN')"><i class="fa-solid fa-chevron-down"></i></button>
+                    </div>
+
+                    <div class="device-grid">
+                        <button class="btn-tech" onclick="tvSrv('sala', 'volume_down')"><i class="fa-solid fa-minus"></i></button>
+                        <button class="btn-tech" onclick="tvSrv('sala', 'volume_up')"><i class="fa-solid fa-plus"></i></button>
+                        <button class="btn-tech" onclick="tvBtn('sala', 'HOME')"><i class="fa-solid fa-house"></i></button>
+                        <button class="btn-tech" onclick="tvSrv('sala', 'volume_mute')"><i class="fa-solid fa-volume-xmark"></i></button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ILUMINAÇÃO -->
+            <div class="panel">
+                <div class="panel-header"><i class="fa-regular fa-lightbulb"></i> ILUMINAÇÃO</div>
+                <div class="device-grid" id="grid-luz"></div>
+            </div>
+        </div>
+
+        <!-- COLUNA CENTRAL (HUB) -->
+        <div class="hub-center">
+            <div class="arc-reactor" onclick="triggerIA()">
+                <div class="circle c-outer"></div>
+                <div class="circle c-mid"></div>
+                <div class="circle c-inner"></div>
+                <!-- GIF ADICIONADO AQUI: Substitua o src por 'jarvis-core.gif' -->
+                <img src="jarvis-core.gif" class="core-gif" alt="JARVIS Core">
+                <div class="core-light"></div>
+            </div>
+            
+            <div style="text-align:center; margin-top:40px;">
+                <div style="font-family:'Orbitron'; font-size:16px; color:var(--neon-blue); letter-spacing:4px; margin-bottom:10px;">JARVIS OMNI</div>
+                <div style="font-size:10px; color:var(--text-dim); letter-spacing:2px;">PROTOCOLO DE SEGURANÇA NIVEL 7</div>
+            </div>
+
+            <div style="display:flex; gap:20px; margin-top:40px; width:100%; justify-content:center;">
+                <div class="panel" style="width:120px; text-align:center; padding:15px;">
+                    <div style="color:var(--text-dim); font-size:10px; margin-bottom:5px;">CPU LOAD</div>
+                    <div id="cpu-val" style="font-family:'Orbitron'; font-size:24px; color:var(--neon-blue);">12%</div>
+                </div>
+                <div class="panel" style="width:120px; text-align:center; padding:15px;">
+                    <div style="color:var(--text-dim); font-size:10px; margin-bottom:5px;">MEMORY</div>
+                    <div id="ram-val" style="font-family:'Orbitron'; font-size:24px; color:var(--safe);">4.2GB</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- COLUNA DIREITA -->
+        <div class="column">
+            <!-- CONTROLE QUARTO -->
+            <div class="panel">
+                <div class="panel-header"><i class="fa-solid fa-bed"></i> TV QUARTO</div>
+                <div class="device-grid">
+                    <button class="btn-tech" onclick="tvSrv('quarto', 'turn_on')">PWR ON</button>
+                    <button class="btn-tech danger" onclick="tvSrv('quarto', 'turn_off')">PWR OFF</button>
+                    <button class="btn-tech" style="grid-column: span 2" onclick="tvInput('quarto', 'HDMI 1')"><i class="fa-brands fa-playstation"></i> HDMI 1</button>
+                </div>
+                <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:8px; margin-top:10px;">
+                    <button class="btn-tech" onclick="tvSrv('quarto', 'volume_down')"><i class="fa-solid fa-volume-low"></i></button>
+                    <button class="btn-tech" onclick="tvSrv('quarto', 'volume_mute')"><i class="fa-solid fa-volume-xmark"></i></button>
+                    <button class="btn-tech" onclick="tvSrv('quarto', 'volume_up')"><i class="fa-solid fa-volume-high"></i></button>
+                </div>
+            </div>
+
+            <!-- SEGURANÇA -->
+            <div class="panel">
+                <div class="panel-header"><i class="fa-solid fa-shield-halved"></i> PERÍMETRO</div>
+                <div style="display:flex; gap:10px; margin-bottom:15px;">
+                    <button class="btn-tech danger" style="flex:1" onclick="call('button', 'press', {entity_id: 'button.1000e72788_0'})"><i class="fa-solid fa-lock"></i> ARMAR</button>
+                    <button class="btn-tech" style="flex:1; color:var(--safe); border-color:var(--safe);" onclick="call('button', 'press', {entity_id: 'button.1000e72788_1'})"><i class="fa-solid fa-lock-open"></i> DESARMAR</button>
+                </div>
+                <div id="grid-seguranca"></div>
+            </div>
+
+            <!-- CENTRAIS -->
+            <div class="panel">
+                <div class="panel-header"><i class="fa-solid fa-server"></i> CENTRAIS SONOFF</div>
+                <div class="device-grid" id="grid-central"></div>
+            </div>
+
+             <!-- BATERIA -->
+             <div class="panel">
+                <div class="panel-header"><i class="fa-solid fa-battery-half"></i> ENERGIA</div>
+                <div id="grid-bateria"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- DOCK FLUTUANTE -->
+    <div class="dock-container">
+        <div class="dock-item" onclick="triggerIA()">
+            <i class="fa-solid fa-fingerprint"></i>
+            <span>JARVIS</span>
+        </div>
+        <div class="dock-item" onclick="runProtocol('cinema')">
+            <i class="fa-solid fa-film"></i>
+            <span>CINEMA</span>
+        </div>
+        <div class="dock-item" onclick="openSafety()">
+            <i class="fa-solid fa-user-shield"></i>
+            <span>SECURE</span>
+        </div>
+        <div class="dock-item" onclick="toggleFullscreen()">
+            <i class="fa-solid fa-expand"></i>
+            <span>HUD</span>
+        </div>
+        <div class="dock-item" onclick="location.reload()">
+            <i class="fa-solid fa-rotate"></i>
+            <span>RELOAD</span>
+        </div>
+    </div>
+
+    <!-- MODAL SENHA -->
+    <div class="modal-overlay" id="safety-pad">
+        <div class="panel" style="width:340px; background:var(--bg-color); border:1px solid var(--neon-blue); box-shadow:0 0 50px rgba(0,234,255,0.2);">
+            <div class="panel-header" style="justify-content:center; border:none; font-size:16px;">ACESSO RESTRITO</div>
+            <div id="pin-display" class="pin-dots">****</div>
+            <div class="numpad">
+                <button class="btn-tech" onclick="addPin('1')">1</button>
+                <button class="btn-tech" onclick="addPin('2')">2</button>
+                <button class="btn-tech" onclick="addPin('3')">3</button>
+                <button class="btn-tech" onclick="addPin('4')">4</button>
+                <button class="btn-tech" onclick="addPin('5')">5</button>
+                <button class="btn-tech" onclick="addPin('6')">6</button>
+                <button class="btn-tech" onclick="addPin('7')">7</button>
+                <button class="btn-tech" onclick="addPin('8')">8</button>
+                <button class="btn-tech" onclick="addPin('9')">9</button>
+                <button class="btn-tech danger" onclick="clearPin()">CLR</button>
+                <button class="btn-tech" onclick="addPin('0')">0</button>
+                <button class="btn-tech" style="color:var(--safe); border-color:var(--safe)" onclick="checkPin()">ENT</button>
+            </div>
+            <button class="btn-tech" style="width:100%; margin-top:20px; border:none;" onclick="closeSafety()">CANCELAR</button>
+        </div>
+    </div>
+
+    <script>
+        // CONFIGURAÇÃO HOME ASSISTANT
+        const HA_URL = "http://192.168.100.29:8123";
+        // NOTA: Em produção, evite expor o token diretamente no código cliente.
+        const HA_TOKEN = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJhNjgwNGQzYjg0YzE0NjVkYjVjYTE1Yjc0YTVmNGJjMiIsImlhdCI6MTc3MDQxNjIxMCwiZXhwIjoyMDg1Nzc2MjEwfQ.TVj9OG6JC90HUpUrZ56KRdvi6zx1QT10r5YueyjiXRU";
+
+        const DEVICES = {
+            luz: [
+                {id: "switch.sonoff_100274555e_1", name: "LAVANDERIA", icon: "fa-soap"},
+                {id: "switch.sonoff_100085a8e8_3", name: "COZINHA 3", icon: "fa-utensils"},
+                {id: "switch.sonoff_100085a8e8_2", name: "COZINHA 2", icon: "fa-utensils"},
+                {id: "switch.sonoff_100085a8e8_1", name: "COZINHA 1", icon: "fa-utensils"},
+                {id: "switch.sonoff_10005cb881", name: "FITA LED", icon: "fa-grip-lines"},
+                {id: "switch.sonoff_1000acf957_1", name: "HOME 1", icon: "fa-couch"},
+                {id: "switch.sonoff_1000acf957_2", name: "HOME 2", icon: "fa-couch"},
+                {id: "switch.sonoff_1000acf957_3", name: "HOME 3", icon: "fa-couch"}
+            ],
+            central: [
+                {id: "switch.sonoff_100020afd5_1", name: "RELÉ 01", icon: "fa-microchip"},
+                {id: "switch.sonoff_100020afd5_2", name: "RELÉ 02", icon: "fa-microchip"},
+                {id: "switch.sonoff_100020afd5_3", name: "RELÉ 03", icon: "fa-microchip"},
+                {id: "switch.sonoff_100020afd5_4", name: "RELÉ 04", icon: "fa-microchip"}
+            ],
+            seguranca: [
+                {id: "binary_sensor.sonoff_10010985e6", name: "JANELA VISITA"},
+                {id: "binary_sensor.sonoff_1001097b18", name: "PORTA COZINHA"},
+                {id: "binary_sensor.sonoff_1001097a69", name: "JANELA SUÍTE"},
+                {id: "binary_sensor.sonoff_1001097a6d", name: "JANELA COZINHA"}
+            ],
+            bateria: [
+                {id: "sensor.sonoff_10010985e6_battery_voltage", name: "BAT. VISITA"},
+                {id: "sensor.sonoff_1001097b18_battery_voltage", name: "BAT. COZINHA"},
+                {id: "sensor.sonoff_1001097a69_battery_voltage", name: "BAT. SUÍTE"}
+            ]
+        };
+
+        // --- LÓGICA DE CONEXÃO ---
+
+        async function call(domain, service, data) {
+            try {
+                await fetch(`${HA_URL}/api/services/${domain}/${service}`, {
+                    method: "POST", 
+                    headers: {"Authorization": `Bearer ${HA_TOKEN}`, "Content-Type": "application/json"},
+                    body: JSON.stringify(data)
+                });
+                // Feedback visual rápido (vibração se mobile)
+                if(navigator.vibrate) navigator.vibrate(20);
+                setTimeout(updateStates, 500);
+            } catch (error) {
+                console.error("Erro HA:", error);
+                jarvisSpeak("Erro de comunicação com os servidores.");
+            }
+        }
+
+        function tvSrv(tv, service) { call('media_player', service, {entity_id: `media_player.lg_tv_${tv}`}); }
+        function tvBtn(tv, btn) { call('media_player', 'play_media', {entity_id: `media_player.lg_tv_${tv}`, media_content_id: btn, media_content_type: 'button'}); }
+        function tvInput(tv, source) { call('media_player', 'select_source', {entity_id: `media_player.lg_tv_${tv}`, source: source}); }
+
+        async function runProtocol(p) {
+            if(p === 'cinema') {
+                jarvisSpeak("Executando Protocolo Cinema. Ajustando luzes e áudio.");
+                call('switch', 'turn_off', {entity_id: ["switch.sonoff_100085a8e8_1", "switch.sonoff_100085a8e8_2"]});
+                tvSrv('sala', 'turn_on');
+            }
+        }
+
+        // --- RENDERIZAÇÃO E ESTADO ---
+
+        async function updateStates() {
+            // Simulação de telemetria
+            document.getElementById('cpu-val').innerText = Math.floor(Math.random() * 15 + 5) + "%";
+            document.getElementById('ram-val').innerText = (Math.random() * (4.2 - 3.8) + 3.8).toFixed(1) + "GB";
+
+            for(let cat in DEVICES) {
+                for(let dev of DEVICES[cat]) {
+                    try {
+                        const r = await fetch(`${HA_URL}/api/states/${dev.id}`, { headers: {"Authorization": `Bearer ${HA_TOKEN}`} });
+                        const d = await r.json();
+                        const el = document.getElementById(`c-${dev.id.replace(/\./g, '_')}`);
+                        if(!el) continue;
+
+                        if(cat === 'bateria') {
+                            el.querySelector('.val-text').innerText = d.state + "V";
+                        } 
+                        else if (cat === 'seguranca') {
+                            const isOpen = d.state === 'on' || d.state === 'open';
+                            const statusText = el.querySelector('.val-text');
+                            statusText.innerText = isOpen ? "ABERTO" : "SEGURO";
+                            statusText.className = isOpen ? "val-text alert-text" : "val-text";
+                            statusText.style.color = isOpen ? "var(--danger)" : "var(--safe)";
+                        }
+                        else {
+                            const isOn = d.state === 'on';
+                            el.classList.toggle('on', isOn);
+                        }
+                    } catch(e){}
+                }
+            }
+        }
+
+        function render() {
+            const drawBtn = (cat, container) => {
+                DEVICES[cat].forEach(dev => {
+                    const div = document.createElement('div');
+                    div.id = `c-${dev.id.replace(/\./g, '_')}`;
+                    div.className = 'device-card';
+                    div.onclick = () => call(dev.id.split('.')[0], 'toggle', {entity_id: dev.id});
+                    div.innerHTML = `<i class="fa-solid ${dev.icon || 'fa-power-off'}" style="margin-bottom:5px; opacity:0.7"></i><span>${dev.name}</span>`;
+                    document.getElementById(container).appendChild(div);
+                });
+            };
+
+            const drawRow = (cat, container) => {
+                DEVICES[cat].forEach(dev => {
+                    const div = document.createElement('div');
+                    div.id = `c-${dev.id.replace(/\./g, '_')}`;
+                    div.className = 'status-row';
+                    div.innerHTML = `<span>${dev.name}</span><span class="val-text">--</span>`;
+                    document.getElementById(container).appendChild(div);
+                });
+            };
+
+            drawBtn('luz', 'grid-luz');
+            drawBtn('central', 'grid-central');
+            drawRow('seguranca', 'grid-seguranca');
+            drawRow('bateria', 'grid-bateria');
+        }
+
+        // --- INTERFACE & EFEITOS ---
+
+        function jarvisSpeak(t) {
+            // Visual
+            const island = document.getElementById('dynamic-island');
+            const txt = document.getElementById('island-text');
+            txt.innerText = t.toUpperCase();
+            island.classList.add('active');
+            
+            // Audio (Sintetizador)
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                const u = new SpeechSynthesisUtterance(t); 
+                u.lang = 'pt-BR'; 
+                u.rate = 1.1; 
+                u.pitch = 0.9;
+                window.speechSynthesis.speak(u);
+            }
+            
+            setTimeout(() => {
+                island.classList.remove('active');
+                setTimeout(() => txt.innerText = "SISTEMA ONLINE", 500);
+            }, 4000);
+        }
+
+        function triggerIA() { jarvisSpeak("Estou ouvindo. Sistemas prontos."); }
+        function openSafety() { document.getElementById('safety-pad').style.display = 'flex'; clearPin(); }
+        function closeSafety() { document.getElementById('safety-pad').style.display = 'none'; }
+        function toggleIsland() { document.getElementById('dynamic-island').classList.toggle('active'); }
+        function toggleFullscreen() { if(!document.fullscreenElement) document.documentElement.requestFullscreen(); else document.exitFullscreen(); }
+
+        // --- PIN PAD ---
+        let pin = "";
+        function addPin(n) { 
+            if(pin.length < 6) {
+                pin += n; 
+                document.getElementById('pin-display').innerText = "*".repeat(pin.length); 
+            }
+        }
+        function clearPin() { pin = ""; document.getElementById('pin-display').innerText = "****"; }
+        function checkPin() { 
+            if(pin === "071630") { 
+                jarvisSpeak("Identidade confirmada. Bem-vindo."); 
+                closeSafety(); 
+            } else { 
+                jarvisSpeak("Acesso negado."); 
+                document.getElementById('pin-display').innerText = "ERRO";
+                document.getElementById('pin-display').style.color = "var(--danger)";
+                setTimeout(clearPin, 1000);
+            } 
+        }
+
+        function initSystem() {
+            render();
+            updateStates();
+            setInterval(updateStates, 5000);
+            // Intro Effect
+            setTimeout(() => {
+                jarvisSpeak("Interface OMNI v8 carregada.");
+                document.querySelector('.core-light').style.boxShadow = "0 0 100px var(--neon-blue)";
+            }, 1000);
+        }
+    </script>
+</body>
+</html>
